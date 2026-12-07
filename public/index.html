@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#111617" />
+    <title>Aisle Riot — The Big Box</title>
+    <link rel="icon" href="/art/favicon.svg" />
+    <link rel="preload" as="image" href="/art/dress-up-derby.webp" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div id="lobby">
+      <header class="topbar">
+        <a class="wordmark" href="#play" aria-label="Aisle Riot home"
+          ><span data-icon="speedcart"></span><span>AISLE RIOT</span></a
+        >
+        <nav class="mainnav" aria-label="Main navigation">
+          <button class="navitem active" data-page="play">
+            <i data-icon="play"></i>Play</button
+          ><button class="navitem" data-page="guide">Field Guide</button
+          ><button class="navitem" data-page="locker">Locker</button>
+        </nav>
+        <div class="utilities">
+          <button
+            class="iconbtn"
+            data-sound
+            aria-label="Mute sound"
+            title="Toggle sound"
+          >
+            <i data-icon="volume"></i></button
+          ><button
+            class="iconbtn"
+            data-settings
+            aria-label="Settings"
+            title="Settings"
+          >
+            <i data-icon="settings"></i></button
+          ><i class="vline"></i
+          ><button class="playerbtn" data-page="locker">
+            <span class="profile-icon"></span
+            ><span id="profile-name">PLAYER 01</span>
+          </button>
+        </div>
+      </header>
+      <main id="hero">
+        <div class="art"></div>
+        <div class="hero-shade"></div>
+        <section class="launch-panel" aria-label="Match setup">
+          <div class="eyebrow">
+            <span class="onair"><i></i>ON AIR</span
+            ><span class="broadcast">BIG BOX BROADCAST</span>
+          </div>
+          <h1 class="title">
+            <span>AISLE</span
+            ><span class="riot"
+              >RIOT<i class="speedmarks"><b></b><b></b><b></b></i
+            ></span>
+          </h1>
+          <p class="tagline">One toy store. Sixteen shoppers. Total chaos.</p>
+          <div class="modeselect">
+            <div class="sectionline"><span>SELECT GAME MODE</span><b></b></div>
+            <div class="modecards" role="group" aria-label="Game mode">
+              <button
+                class="modecard selected"
+                data-mode="toy"
+                aria-pressed="true"
+              >
+                <i class="card-icon" data-icon="cart"></i
+                ><span
+                  ><strong>Toy Run</strong
+                  ><small>Race for the most toys</small></span
+                ><i class="check" data-icon="check"></i>
+              </button>
+              <button class="modecard" data-mode="last" aria-pressed="false">
+                <i class="card-icon" data-icon="cross"></i
+                ><span
+                  ><strong>Last Shopper Standing</strong
+                  ><small>Be the last one in play</small></span
+                ><i class="check" data-icon="check"></i>
+              </button>
+            </div>
+            <button class="start" id="start">
+              <span data-icon="playfill"></span>Start match<i
+                data-icon="arrow"
+              ></i>
+            </button>
+            <div class="matchmeta">
+              <span><i data-icon="people"></i>16 SHOPPERS</span
+              ><i class="dot"></i
+              ><span id="length"><i data-icon="clock"></i>10 MIN ROUND</span
+              ><i class="dot"></i
+              ><button id="room-options">
+                MATCH OPTIONS <i data-icon="sliders"></i>
+              </button>
+            </div>
+          </div>
+        </section>
+        <button
+          class="arena-card"
+          id="map-button"
+          title="View arena floor plan"
+        >
+          <span class="arena-symbol" data-icon="location"></span
+          ><span class="arena-title"
+            ><small>ARENA 01</small><strong>The Big Box</strong></span
+          ><i data-icon="expand"></i>
+        </button>
+      </main>
+      <footer class="lobby-foot">
+        <span><i class="ready-dot"></i>BROADCAST READY</span>
+        <div class="footright">
+          <span class="barcode"></span><span>AR–BB / V1.0</span>
+        </div>
+      </footer>
+    </div>
+    <div id="game" hidden>
+      <div id="viewport"></div>
+      <div id="hud"></div>
+    </div>
+    <div id="modal" hidden>
+      <section
+        id="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+      ></section>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

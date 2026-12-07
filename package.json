@@ -1,0 +1,25 @@
+{
+  "name": "aisle-riot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test --test-isolation=none tests/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "ws": "8.18.3",
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "@fontsource/barlow": "^5.2.0",
+    "@fontsource/anton": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

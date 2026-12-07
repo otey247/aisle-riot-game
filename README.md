@@ -1,0 +1,67 @@
+# Aisle Riot
+
+A third-person browser game set in The Big Box, an oversized toy store with eight departments around the rocket in Demo Court. A Node.js server runs the match clock, contestants, inventory, cart ownership, combat and construction. AI shoppers fill open slots in a 16-contestant match.
+
+## Run the game
+
+Use Node.js 22.12 or newer and a browser with WebGL 2. The downloadable archive includes the runtime dependencies and game assets. Extract it, open a terminal in the Aisle-Riot folder, and run the following command.
+
+```sh
+npm start
+```
+
+Open [localhost on port 3000](http://localhost:3000). For a source checkout, run `npm ci` before starting the server. Set the `PORT` environment variable to use another port.
+
+## Play
+
+Select **Toy Run** to collect the most sealed packages before the buzzer. Each package scores one point in your tote, tagged cart or display bin. Bulk determines how many boxes fit. Parked carts keep scoring and can be stolen.
+
+Select **Last Shopper Standing** to play with one life. Department pairs close in stages. The final safe area contracts beneath the rocket. Eliminated shoppers can spectate.
+
+For a guided first round, open **Field Guide** and select **Play practice aisle**. Sweep two games, unpack a brick tub into a wall, reclaim your cart and follow the stripe to the rocket.
+
+Open **Locker** to try Dino Dash, Puddle Duck, Box Bot or Moon Hopper. Use **View back** to see the costume from the cart camera. Save your profile to wear it in both modes and in shared rooms. The cart tag color is a separate choice.
+
+## Default controls
+
+| Action | Input |
+| --- | --- |
+| Move or drive | WASD |
+| Look | Click the arena for mouse look, drag to look, or use arrow keys |
+| Grab, sweep, load, retag or place a build | E, held for timed actions |
+| Release or regrip your cart | F |
+| Dash | Shift |
+| Dodge, vault a low wall or brake | Space |
+| Shove or use equipped gear | Left mouse |
+| Brace or aim | Right mouse |
+| Open inventory | Q |
+| Equip or holster your gadget | 1 |
+| Rotate a build or reload | R |
+| Cancel a build preview | X |
+| Swap camera shoulder | C |
+| Standings and floor plan | Tab and M |
+| Match menu | Escape |
+
+Touch controls provide movement, drag-to-look and action buttons. A standard gamepad supports both sticks, A to interact, B to dodge, the triggers to use or brace, LB for inventory and RB to release the cart. Settings include keyboard bindings, hold toggles, HUD scale, camera shoulder, camera shake, damage flash, volume and optional spoken PA calls.
+
+## Play together
+
+Choose **Match Options → Create room** and start a match. The match menu shows a six-character room code. Other players on the same server can choose **Match Options → Join room** and enter the code. A private Toy Run can last 5, 10 or 15 minutes. Quick matches use ten minutes.
+
+The server listens on all interfaces. On a LAN, players can open the host computer's network address and game port. The Cloud preview in the conversation is associated with the owner's environment. Everyone in a shared match needs access to the same running server.
+
+WebSocket delivers live snapshots. HTTP polling supports connections where WebSocket is unavailable. Refreshing the page offers a 20-second reconnect window. Match state lives in server memory. The locker, settings and completed match statistics persist in the browser.
+
+## Verification
+
+```sh
+npm test
+```
+
+The simulation tests cover scoring, storage capacity, competing retags, interrupted interactions, gear, construction, bin destruction, respawns, closure damage, the final buzzer and the practice sequence.
+
+## Assets
+
+Four original child shoppers wear hand-modeled dress-up costumes. The same rigged models appear in matches and locker portraits. Weighted sleeves, two-handed cart grips, blinking eyes and animated costume pieces follow the shopper's movement. Three.js renders the wire carts, stocked shelving, industrial roof and skylight over Demo Court. The floor combines baked fixture lighting and shelf shadows with view-dependent reflections. The lobby artwork and merchandise illustrations were generated for this game. Game audio uses Web Audio. Optional PA speech uses the browser's speech synthesis.
+
+Three.js and ws use the MIT license. Anton, Barlow, Barlow Condensed and IBM Plex Mono are distributed through Fontsource under the SIL Open Font License. The download includes their license files.
