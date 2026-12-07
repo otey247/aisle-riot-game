@@ -44,10 +44,18 @@ async function frames(n = 2) {
   )
 }
 async function press(i) {
-  await page.evaluate((i) => (pad.buttons[i].pressed = true), i)
-  await frames()
-  await page.evaluate((i) => (pad.buttons[i].pressed = false), i)
-  await frames()
+  await page.evaluate(
+    (i) =>
+      new Promise((resolve) => {
+        pad.buttons[i].pressed = true
+        requestAnimationFrame(() => {
+          // The controller loop has sampled this press by this frame.
+          pad.buttons[i].pressed = false
+          requestAnimationFrame(resolve)
+        })
+      }),
+    i,
+  )
 }
 async function focus(selector) {
   for (let i = 0; i < 65; i++) {
@@ -196,7 +204,7 @@ try {
   const effects = await page.evaluate(async () => {
     const { prefs } = await import('/js/main.js')
     const { s } = liveMatch
-    const original = s.me.impactAt
+    liveMatch.s = { ...s, me: { ...s.me, impactAt: {} } }
     rumbleCalls.length = 0
     const deliver = (impactAt) =>
       liveMatch.receive({ ...s, me: { ...s.me, impactAt } })
@@ -208,7 +216,7 @@ try {
     prefs.rumbleStrength = 0
     deliver({ punch: s.t, hit: s.t, ram: s.t })
     prefs.rumbleStrength = strengthBeforeMute
-    liveMatch.s = { ...s, me: { ...s.me, impactAt: original } }
+    liveMatch.s = s
     return [...rumbleCalls]
   })
   assert.deepEqual(
