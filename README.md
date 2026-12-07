@@ -24,6 +24,8 @@ Open **Locker** to try Dino Dash, Puddle Duck, Box Bot or Moon Hopper. Use **Vie
 
 In either competitive mode, look for spinning demo weapons on the purple pads around the rocket. Release the cart and grab one to equip it immediately. On foot, connect two quick punches to chain into a two-handed shove. Bracing lets you shove immediately. In a cart, build speed and ram another shopper, or hit a loaded cart broadside to spill prizes. Your final receipt tallies cart rams and knockouts.
 
+The match HUD follows your last input and shows controller buttons for grabbing, fighting and cart handling. If your browser reports a generic controller, choose Xbox or PlayStation under **Settings → Controller prompts**.
+
 ## Default controls
 
 | Action | Input |

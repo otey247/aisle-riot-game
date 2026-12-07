@@ -115,7 +115,51 @@ function textEntry(input) {
   focus(grid.firstElementChild)
 }
 
-export function startControllers({ getMenu, play, back }) {
+const xboxButtons = {
+  interact: 'A',
+  dodge: 'B',
+  rotate: 'X',
+  cancel: 'Y',
+  inventory: 'LB',
+  release: 'RB',
+  brace: 'LT',
+  attack: 'RT',
+  dash: 'LS click',
+  move: 'LS',
+  look: 'RS',
+  board: 'View',
+  menu: 'Menu',
+}
+const playStationButtons = {
+  interact: '✕',
+  dodge: '○',
+  rotate: '□',
+  cancel: '△',
+  inventory: 'L1',
+  release: 'R1',
+  brace: 'L2',
+  attack: 'R2',
+  dash: 'L3',
+  move: 'L stick',
+  look: 'R stick',
+  board: 'Share / Create',
+  menu: 'Options',
+}
+export function controllerLabels() {
+  const family = document.body.dataset.controller
+  if (family === 'playstation') return playStationButtons
+  if (family === 'xbox') return xboxButtons
+  return null
+}
+function detectFamily(id) {
+  return /playstation|\bps[345]\b|dual[ -]?(?:sense|shock)|sixaxis|sony|054c|^wireless controller(?:\s*\(standard gamepad\))?$/i.test(
+    id,
+  )
+    ? 'playstation'
+    : 'xbox'
+}
+
+export function startControllers({ getMenu, play, back, promptStyle }) {
   let index = -1,
     last = [],
     previousMenu,
@@ -124,8 +168,23 @@ export function startControllers({ getMenu, play, back }) {
     lastFrame = 0
   let blocked = new Set()
   const display = (on) => document.body.classList.toggle('pad-navigation', on)
-  window.addEventListener('pointerdown', () => display(false), true)
-  window.addEventListener('keydown', () => display(false), true)
+  let usingPad = false
+  let lastAxes = []
+  function usePointerOrKeyboard() {
+    usingPad = false
+    delete document.body.dataset.controller
+    display(false)
+  }
+  window.addEventListener('pointerdown', usePointerOrKeyboard, true)
+  window.addEventListener('keydown', usePointerOrKeyboard, true)
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (usingPad && e.pointerType === 'mouse' && (e.movementX || e.movementY))
+        usePointerOrKeyboard()
+    },
+    true,
+  )
   function frame(now) {
     requestAnimationFrame(frame)
     if (document.hidden) return
@@ -139,7 +198,7 @@ export function startControllers({ getMenu, play, back }) {
     const active = (p) =>
       p?.connected &&
       (p.buttons.some((b) => b.pressed) ||
-        p.axes.some((a) => Math.abs(a) > 0.55))
+        p.axes.some((a) => Math.abs(a) > 0.15))
     const pad = active(current)
       ? current
       : Array.from(pads || []).find(active) ||
@@ -147,7 +206,8 @@ export function startControllers({ getMenu, play, back }) {
         Array.from(pads || []).find((p) => p?.connected)
     if (!pad) {
       if (index >= 0) {
-        display(false)
+        usePointerOrKeyboard()
+        lastAxes = []
         play(null)
       }
       index = -1
@@ -170,6 +230,26 @@ export function startControllers({ getMenu, play, back }) {
       previousMenu = surface
     }
     const raw = pad.buttons.map((b) => b.pressed)
+    const newPress = raw.some((v, i) => v && !last[i])
+    const stickMoved = pad.axes.some(
+      (a, i) =>
+        Math.abs(a) > 0.15 &&
+        (Math.abs(lastAxes[i] || 0) <= 0.15 ||
+          Math.abs(a - lastAxes[i]) > 0.015),
+    )
+    lastAxes = Array.from(pad.axes)
+    if (!usingPad && (newPress || stickMoved)) {
+      usingPad = true
+      display(true)
+    }
+    if (usingPad) {
+      const style = promptStyle()
+      const family = ['xbox', 'playstation'].includes(style)
+        ? style
+        : detectFamily(pad.id)
+      if (document.body.dataset.controller !== family)
+        document.body.dataset.controller = family
+    }
     const held = (i) => raw[i] && !blocked.has(i)
     const edge = (i) => held(i) && !last[i]
     const dir = held(12)

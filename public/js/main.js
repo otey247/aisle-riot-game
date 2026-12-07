@@ -1,4 +1,4 @@
-import { startControllers } from './controller.js'
+import { controllerLabels, startControllers } from './controller.js'
 import { outfits, outfitFor } from './outfits.js'
 import { icon, icons } from './icons.js'
 import { departments, items, palette } from './world.js'
@@ -23,6 +23,7 @@ const defaults = {
   shake: false,
   sensitivity: 1,
   shoulder: 1,
+  controllerStyle: 'auto',
   text: 1,
   hold: false,
   flash: true,
@@ -254,7 +255,7 @@ export function showModal(type, kicker, title, body, onReady) {
     icon('x') +
     '</button></div>' +
     body +
-    '<p class="pad-hint">D-pad move · A / ✕ select · B / ○ back · Bumpers cycle</p>'
+    '<p class="pad-hint">D-pad move · <span class="xbox-keys">A select · B back</span><span class="ps-keys">✕ select · ○ back</span> · Bumpers cycle</p>'
   $('#dialog .close').onclick = () => closeModal()
   onReady?.($('#dialog'))
   const first = document.body.classList.contains('pad-navigation')
@@ -309,22 +310,52 @@ export function guide(tab = 'rules') {
     ['controls', 'Controls'],
     ['floor', 'Floor plan'],
   ]
+  const buttons = controllerLabels()
   let content =
     tab === 'floor'
       ? mapHtml()
       : tab === 'controls'
-        ? '<p class="dlgcopy">Move with WASD. Look with your mouse after clicking the arena, drag to look, or use the arrow keys. Hold left click to chain two punches and a shove, or use your equipped toy. Right click braces. Attack while braced for an immediate shove.</p><div class="keylist">' +
-          Object.entries(labels)
-            .map(
-              ([k, t]) =>
-                '<div class="keyrow"><span>' +
-                t +
-                '</span><kbd>' +
-                keyname(prefs.keys[k]) +
-                '</kbd></div>',
-            )
-            .join('') +
-          '</div><p class="form-note">Use the D-pad or left stick to navigate menus, A / ✕ to select, B / ○ to go back and the right stick to scroll. In a match, use the sticks to move and look, A to grab, RB to release, LB for inventory, RT to attack and B to dodge.</p>'
+        ? buttons
+          ? '<div class="keylist">' +
+            [
+              ['Move / steer', buttons.move],
+              ['Look', buttons.look],
+              ['Grab toy / hold to sweep', buttons.interact],
+              ['Release / grip cart', buttons.release],
+              ['Sprint / ram', buttons.dash],
+              ['Dodge / brake', buttons.dodge],
+              ['Brawl / use gear', buttons.attack],
+              ['Brace / aim', buttons.brace],
+              [
+                'Quick shove (empty hands)',
+                buttons.brace + ' + ' + buttons.attack,
+              ],
+              ['Reload / rotate build', buttons.rotate],
+              ['Inventory', buttons.inventory],
+              ['Match menu', buttons.menu],
+            ]
+              .map(
+                ([label, key]) =>
+                  '<div class="keyrow"><span>' +
+                  label +
+                  '</span><kbd>' +
+                  key +
+                  '</kbd></div>',
+              )
+              .join('') +
+            '</div>'
+          : '<p class="dlgcopy">Move with WASD. Look with your mouse after clicking the arena, drag to look, or use the arrow keys. Hold left click to chain two punches and a shove, or use your equipped toy. Right click braces. Attack while braced for an immediate shove.</p><div class="keylist">' +
+            Object.entries(labels)
+              .map(
+                ([k, t]) =>
+                  '<div class="keyrow"><span>' +
+                  t +
+                  '</span><kbd>' +
+                  keyname(prefs.keys[k]) +
+                  '</kbd></div>',
+              )
+              .join('') +
+            '</div><p class="form-note">Use the D-pad or left stick to navigate menus, A / ✕ to select, B / ○ to go back and the right stick to scroll. In a match, use the sticks to move and look, A to grab, RB to release, LB for inventory, RT to attack and B to dodge.</p>'
         : tab === 'stock'
           ? '<div class="catalog">' +
             [
@@ -587,6 +618,24 @@ export function settings(tab = 'general') {
           check('Damage flash', 'flash') +
           check('Impact camera shake', 'shake') +
           check('Toggle hold actions', 'hold') +
+          '<label class="setting-row"><strong>Controller prompts</strong><select id="controller-style">' +
+          [
+            ['auto', 'Automatic'],
+            ['xbox', 'Xbox'],
+            ['playstation', 'PlayStation'],
+          ]
+            .map(
+              ([v, label]) =>
+                '<option value="' +
+                v +
+                '"' +
+                (prefs.controllerStyle === v ? ' selected' : '') +
+                '>' +
+                label +
+                '</option>',
+            )
+            .join('') +
+          '</select></label>' +
           '<label class="setting-row"><strong>Camera shoulder</strong><select id="shoulder"><option value="1">Right</option><option value="-1" ' +
           (prefs.shoulder === -1 ? 'selected' : '') +
           '>Left</option></select></label>') +
@@ -612,6 +661,11 @@ export function settings(tab = 'general') {
             profileUI()
           }),
       )
+      if ($('#controller-style'))
+        $('#controller-style').onchange = (e) => {
+          prefs.controllerStyle = e.target.value
+          save()
+        }
       if ($('#shoulder'))
         $('#shoulder').onchange = (e) => {
           prefs.shoulder = Number(e.target.value)
@@ -896,6 +950,7 @@ if (sessionStorage.getItem('aisle-session')) {
 }
 
 startControllers({
+  promptStyle: () => prefs.controllerStyle,
   getMenu: () =>
     loading || game?.dead
       ? undefined

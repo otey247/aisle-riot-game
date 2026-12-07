@@ -15,6 +15,7 @@ const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 await page.addInitScript(() => {
   window.pad = {
+    id: 'Xbox Wireless Controller',
     index: 2,
     connected: true,
     mapping: 'standard',
@@ -110,6 +111,59 @@ try {
   assert.equal(await page.evaluate(() => !!liveMatch.padMove?.interact), false)
   await page.evaluate(() => (pad.buttons[0].pressed = false))
   await frames()
+  const badge = (action) =>
+    page.locator('#ctrl-strip [data-control="' + action + '"]')
+  assert.equal(await badge('interact').textContent(), 'A')
+  assert.equal(await badge('release').textContent(), 'RB')
+  assert.equal(await badge('dash').textContent(), 'LS click')
+  await press(5)
+  await badge('attack').waitFor()
+  assert.equal(await badge('attack').textContent(), 'RT')
+  assert.equal(await badge('brace').textContent(), 'LT')
+  await page.evaluate(() => {
+    pad.id = 'Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'
+    pad.axes[2] = 0.6
+  })
+  await page.waitForFunction(
+    () =>
+      document.querySelector('#ctrl-strip [data-control=attack]')
+        ?.textContent === 'R2',
+  )
+  await page.evaluate(() => {
+    pad.axes[2] = 0
+  })
+  assert.equal(await badge('interact').textContent(), '✕')
+  assert.equal(await badge('release').textContent(), 'R1')
+  assert.equal(await page.locator('.gear-key').textContent(), 'L1')
+  // Isolate a shelf interaction from the movement of the live AI contestants.
+  const shelfPrompt = await page.evaluate(() => {
+    const me = liveMatch.s.me
+    const target = me.target,
+      action = me.action
+    me.target = { verb: 'grab', kind: 'game', text: 'Grab toy', time: 0.04 }
+    me.action = null
+    liveMatch.refresh()
+    const shelf = document.querySelector('#action-tip kbd').textContent
+    me.action = {
+      verb: 'grab',
+      text: 'Grabbing',
+      start: liveMatch.s.t,
+      time: 1,
+    }
+    liveMatch.refresh()
+    const grabbing = document.querySelector('#action-tip kbd').textContent
+    Object.assign(me, { target, action })
+    liveMatch.refresh()
+    return [shelf, grabbing]
+  })
+  assert.deepEqual(shelfPrompt, ['✕', '✕'])
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForFunction(() =>
+    document.querySelector('#ctrl-strip').textContent.includes('WASD'),
+  )
+  await press(2)
+  await badge('attack').waitFor()
+  assert.equal(await badge('attack').textContent(), 'R2')
   await press(9)
   await page.waitForSelector('#resume-match')
   await activate('#open-settings')
@@ -142,7 +196,7 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.id), 'start')
   assert.deepEqual(errors, [])
   console.log(
-    'Passed controller-only lobby, mode change, room code, private setup, slider, match launch, pause, inventory, rematch, held-button isolation and returning to the lobby.',
+    'Passed controller-only lobby, mode change, room code, private setup, slider, match launch, pause, inventory, rematch, held-button isolation, Xbox/PlayStation HUD prompts, keyboard switching and returning to the lobby.',
   )
 } finally {
   await browser.close()

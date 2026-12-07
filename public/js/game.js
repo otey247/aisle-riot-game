@@ -1,3 +1,4 @@
+import { controllerLabels } from './controller.js'
 export { loadShopper } from './actor.js'
 import { ArenaView } from './renderer.js'
 import { icon } from './icons.js'
@@ -129,11 +130,11 @@ export class Game {
       icon('people') +
       '<b id="alive-n"></b></span></div></div><div id="compass" aria-label="Compass"><div id="bearings"></div><i></i></div><div class="radar-wrap"><button class="radar" id="radar-button" aria-label="Show floor plan"><canvas width="144" height="144" id="mini-map"></canvas><strong id="zone-name">THE BIG BOX</strong></button><button class="pause-hud" id="pause-game" aria-label="Match menu">' +
       icon('pause') +
-      '</button></div></div><div class="reticle"></div><div id="drill-tip"></div><div id="announcements"></div><div id="action-tip"></div><div id="countdown"></div><div class="hud-bottom"><div class="health"><small id="my-name"></small><div><strong>Composure</strong><b id="hp-val"></b></div><div class="healthbar"><i id="hp-fill"></i></div></div><div class="inventory-hud"><div class="capacity"><span>' +
+      '</button></div></div><div class="reticle"></div><div id="drill-tip"></div><div id="announcements"></div><div id="action-tip"></div><div id="countdown"></div><div class="hud-controls"><div class="hud-bottom"><div class="health"><small id="my-name"></small><div><strong>Composure</strong><b id="hp-val"></b></div><div class="healthbar"><i id="hp-fill"></i></div></div><div class="inventory-hud"><div class="capacity"><span>' +
       icon('cart') +
       'Cart <b id="cart-count"></b></span><span>' +
       icon('bag') +
-      'Tote <b id="tote-count"></b></span></div><button class="gear-hud" id="gear-btn" aria-label="Open inventory"></button></div></div><div class="control-strip" id="ctrl-strip"></div><div id="damage-flash"></div><div class="touch-controls"><div id="stick"><i></i></div><div class="touch-actions"><button id="touch-e">Grab</button><button id="touch-f">Grip</button><button id="touch-hit">Use</button><button id="touch-run">Dash</button></div></div>'
+      'Tote <b id="tote-count"></b></span></div><button class="gear-hud" id="gear-btn" aria-label="Open inventory"></button></div></div><div class="control-strip" id="ctrl-strip"></div></div><div id="damage-flash"></div><div class="touch-controls"><div id="stick"><i></i></div><div class="touch-actions"><button id="touch-e">Grab</button><button id="touch-f">Grip</button><button id="touch-hit">Use</button><button id="touch-run">Dash</button></div></div>'
     this.compassStrip = $('bearings')
     const marks = document.createDocumentFragment(),
       directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
@@ -244,17 +245,7 @@ export class Game {
         return
       }
       if (e.code === k.release) this.cmd('release')
-      if (e.code === k.dodge) {
-        if (this.me.out) {
-          const live = this.s.players.filter((p) => p.alive)
-          if (live.length)
-            this.playerIndex =
-              live[
-                (live.findIndex((p) => p.id === this.playerIndex) + 1) %
-                  live.length
-              ].id
-        } else this.cmd('dodge')
-      }
+      if (e.code === k.dodge) this.dodgeOrSpectate()
       if (e.code === k.interact) {
         if (prefs.hold) this.toggleHold = !this.toggleHold
         this.cmd('interact')
@@ -388,6 +379,15 @@ export class Game {
     this.clearInput()
     if (open && document.pointerLockElement) document.exitPointerLock?.()
   }
+  dodgeOrSpectate() {
+    if (!this.me.out) return this.cmd('dodge')
+    const live = this.s.players.filter((p) => p.alive)
+    if (live.length)
+      this.playerIndex =
+        live[
+          (live.findIndex((p) => p.id === this.playerIndex) + 1) % live.length
+        ].id
+  }
   gamepad(g, dt, pressed, edge) {
     if (!g || this.suspend || this.dead) {
       this.padMove = null
@@ -405,7 +405,8 @@ export class Game {
       dash: pressed(10),
     }
     if (edge(0)) this.cmd('interact')
-    if (edge(1)) this.cmd('dodge')
+    if (edge(1)) this.dodgeOrSpectate()
+    if (edge(3) && this.s.me.preview) this.cmd('cancel')
     if (edge(4)) this.inventory()
     if (edge(5)) this.cmd('release')
     if (edge(2)) this.cmd(this.s.me.preview ? 'rotate' : 'reload')
@@ -539,12 +540,26 @@ export class Game {
     $('tote-count').textContent = bulk(pi.tote) + ' / 4'
     $('zone-name').textContent = departments[zone(p.x, p.z)].name
     mapDraw($('mini-map'), s, p)
+    const buttons = controllerLabels()
+    const key = (action) =>
+      esc(buttons?.[action] || keyname(prefs.keys[action]))
+    const cap = (action) =>
+      '<kbd data-control="' + action + '">' + key(action) + '</kbd>'
+    const driving = p.held >= 0 || p.car >= 0
     if (s.practice) {
       const drill = [
-        'Hold Grab to sweep two games from the shelf.',
-        'Grab the brick tub from the same shelf.',
-        'Open inventory, choose Brick tub, then hold Grab on a clear floor tile.',
-        'Reclaim your cart. Stand behind its red handle and hold Retag.',
+        'Hold ' + key('interact') + ' to sweep two games from the shelf.',
+        'Press ' +
+          key('interact') +
+          ' to grab the brick tub from the same shelf.',
+        'Open inventory with ' +
+          key('inventory') +
+          ', choose Brick tub, then hold ' +
+          key('interact') +
+          ' on a clear floor tile.',
+        'Reclaim your cart. Stand behind its red handle and hold ' +
+          key('interact') +
+          ' to retag.',
         'Drive to the hanging rocket in Demo Court.',
         'Practice complete.',
       ]
@@ -558,7 +573,7 @@ export class Game {
     let g = pi.activeGear && pi.gear,
       gearHTML =
         '<span class="gear-key">' +
-        esc(keyname(prefs.keys.inventory)) +
+        key('inventory') +
         '</span>' +
         (g ? '<img src="/art/' + g + '.webp" alt="">' : icon('hand')) +
         '<small>' +
@@ -586,7 +601,9 @@ export class Game {
                 p
               ).name,
             ) +
-            ' · Space to switch'
+            ' · ' +
+            key('dodge') +
+            ' to switch'
           : 'Back on the floor in ' +
             Math.ceil(Math.max(0, pi.respawn - s.t)) +
             's') +
@@ -595,9 +612,8 @@ export class Game {
       let a = pi.action,
         progress = clip((s.t - a.start) / a.time, 0, 1)
       prompt =
-        '<div class="act-title"><kbd>' +
-        esc(keyname(prefs.keys.interact)) +
-        '</kbd>' +
+        '<div class="act-title">' +
+        cap('interact') +
         esc(a.text) +
         '</div><div class="interaction-meter"><i style="width:' +
         progress * 100 +
@@ -608,19 +624,23 @@ export class Game {
     } else if (target) {
       prompt =
         '<div class="act-title">' +
-        (!target.blocked
-          ? '<kbd>' + esc(keyname(prefs.keys.interact)) + '</kbd>'
-          : '') +
+        (!target.blocked ? cap('interact') : '') +
         esc(target.text) +
         '</div><small>' +
         (target.blocked
           ? pi.preview
             ? 'Move to a clear floor tile'
-            : 'Release the cart or manage your inventory'
+            : driving
+              ? cap('release') + ' Release cart'
+              : cap('inventory') + ' Manage inventory'
           : target.verb === 'grab'
             ? items[target.kind].bulk + ' bulk · Hold to sweep'
             : target.verb === 'build'
-              ? 'Hold to place · R to rotate · X to cancel'
+              ? 'Hold to place · ' +
+                key('rotate') +
+                ' rotate · ' +
+                (buttons?.cancel || 'X') +
+                ' cancel'
               : target.time > 0.35
                 ? 'Hold for ' + target.time + ' seconds'
                 : 'Interact') +
@@ -641,16 +661,41 @@ export class Game {
       if (this.lastSec !== last) sound('count')
       this.lastSec = last
     } else $('countdown').textContent = ''
-    const strip =
-      '<span><kbd>WASD</kbd> Move</span><span><kbd>← →</kbd> Look</span><span><kbd>' +
-      esc(keyname(prefs.keys.release)) +
-      '</kbd> ' +
-      (p.held >= 0 || p.car >= 0 ? 'Release' : 'Grip') +
-      '</span><button id="inventory-short"><kbd>' +
-      esc(keyname(prefs.keys.inventory)) +
-      '</kbd> Inventory</button><button id="standings-short"><kbd>' +
-      esc(keyname(prefs.keys.board)) +
-      '</kbd> Standings</button><button id="menu-short"><kbd>Esc</kbd> Menu</button>'
+    const hint = (action, label) =>
+      '<span>' + cap(action) + ' ' + label + '</span>'
+    const shortcut = (id, action, label) =>
+      '<button id="' + id + '">' + cap(action) + ' ' + label + '</button>'
+    const navigation =
+      shortcut('inventory-short', 'inventory', 'Inventory') +
+      shortcut('standings-short', 'board', 'Standings') +
+      '<button id="menu-short"><kbd>' +
+      (buttons?.menu || 'Esc') +
+      '</kbd> Menu</button>'
+    let strip
+    if (buttons) {
+      const attack =
+        { bat: 'Swing bat', blaster: 'Fire darts', balls: 'Throw ball' }[g] ||
+        (this.padMove?.brace ? 'Shove' : 'Punch combo')
+      const actions = driving
+        ? hint('move', 'Steer') +
+          hint('dash', 'Sprint / ram') +
+          hint('dodge', 'Brake')
+        : hint('attack', attack) +
+          hint('brace', g === 'blaster' ? 'Aim' : 'Brace') +
+          hint('dodge', 'Dodge') +
+          (g === 'blaster' ? hint('rotate', 'Reload') : '')
+      strip =
+        (p.alive
+          ? hint('interact', 'Grab') +
+            actions +
+            hint('release', driving ? 'Release cart' : 'Grip cart')
+          : '') + navigation
+    } else {
+      strip =
+        '<span><kbd>WASD</kbd> Move</span><span><kbd>← →</kbd> Look</span>' +
+        hint('release', driving ? 'Release' : 'Grip') +
+        navigation
+    }
     if (strip !== this.previousHUD || force) {
       $('ctrl-strip').innerHTML = strip
       this.previousHUD = strip
@@ -694,7 +739,11 @@ export class Game {
           ).id
     this.view.render(
       dt,
-      { yaw: this.yaw, pitch: this.pitch, aim: this.aim },
+      {
+        yaw: this.yaw,
+        pitch: this.pitch,
+        aim: this.aim || this.padMove?.brace,
+      },
       prefs,
       follow,
     )
@@ -776,7 +825,9 @@ export class Game {
               '</button>',
           )
           .join('') +
-        '<p class="form-note">Unboxing spends the sealed package. Build on foot and hold Grab to place your preview.</p>',
+        '<p class="form-note">Unboxing spends the sealed package. Build on foot and hold ' +
+        (controllerLabels()?.interact || esc(keyname(prefs.keys.interact))) +
+        ' to place your preview.</p>',
       (d) => {
         d.querySelectorAll('[data-item]').forEach(
           (b) =>
@@ -816,7 +867,10 @@ export class Game {
         item.bulk +
         ' bulk</strong><p class="form-note">' +
         (item.build
-          ? 'Unpack this kit on foot. Rotate the preview, then hold Grab for ' +
+          ? 'Unpack this kit on foot. Rotate the preview, then hold ' +
+            (controllerLabels()?.interact ||
+              esc(keyname(prefs.keys.interact))) +
+            ' for ' +
             item.time +
             ' seconds to place it.'
           : item.gear

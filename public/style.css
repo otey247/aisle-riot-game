@@ -2126,3 +2126,50 @@ kbd {
   color: white;
   border: 1px solid #656e75;
 }
+
+.hud-controls {
+  display: contents;
+}
+body[data-controller] .hud-controls {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 6px;
+}
+body[data-controller] .hud-bottom {
+  position: static;
+  margin-inline: 2.2%;
+}
+body[data-controller] .control-strip {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+body[data-controller] .control-strip > span {
+  display: flex;
+}
+body[data-controller] .touch-controls {
+  display: none;
+}
+body[data-controller] #hud kbd:is([data-control=interact],[data-control=dodge],[data-control=rotate]) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  border-radius: 50%;
+  background: #20292d;
+  color: var(--button-ink, white);
+  border: 1px solid currentColor;
+}
+body[data-controller=xbox] [data-control=interact] { --button-ink: #b5ec93; }
+body[data-controller=playstation] [data-control=interact],
+body[data-controller=xbox] [data-control=rotate] { --button-ink: #a6d9ff; }
+body[data-controller] [data-control=dodge] { --button-ink: #ffb1a5; }
+body[data-controller=playstation] [data-control=rotate] { --button-ink: #ffc0dd; }
+.pad-hint .ps-keys,
+body[data-controller=playstation] .pad-hint .xbox-keys {
+  display: none;
+}
+body[data-controller=playstation] .pad-hint .ps-keys {
+  display: inline;
+}
