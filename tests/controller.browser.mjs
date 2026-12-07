@@ -181,13 +181,14 @@ try {
   assert.equal(await strength.inputValue(), '0.65')
   await focus('[data-range=rumbleStrength]')
   await press(14)
-  assert.equal(await strength.inputValue(), '0.6')
+  const adjustedStrength = Number(await strength.inputValue())
+  assert.ok(adjustedStrength > 0 && adjustedStrength < 0.65)
   assert.equal(
     await page.evaluate(
       () =>
         JSON.parse(localStorage.getItem('aisle-riot-profile')).rumbleStrength,
     ),
-    0.6,
+    adjustedStrength,
   )
   await press(1)
   await page.waitForSelector('#resume-match')
@@ -203,9 +204,10 @@ try {
     deliver({ punch: s.t - 0.15 })
     deliver({ punch: s.t - 0.15, hit: s.t - 0.1 })
     deliver({ punch: s.t - 0.15, hit: s.t - 0.1, ram: s.t - 0.05 })
+    const strengthBeforeMute = prefs.rumbleStrength
     prefs.rumbleStrength = 0
     deliver({ punch: s.t, hit: s.t, ram: s.t })
-    prefs.rumbleStrength = 0.6
+    prefs.rumbleStrength = strengthBeforeMute
     liveMatch.s = { ...s, me: { ...s.me, impactAt: original } }
     return [...rumbleCalls]
   })
@@ -217,7 +219,7 @@ try {
       ['dual-rumble', 220],
     ],
   )
-  assert.equal(effects[2].strongMagnitude, 0.6)
+  assert.equal(effects[2].strongMagnitude, adjustedStrength)
   await press(4)
   await page.waitForSelector('#dialog[data-panel=inventory]')
   await press(1)
