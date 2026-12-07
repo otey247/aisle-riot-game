@@ -6,7 +6,7 @@ import {
   cargo,
   structure,
   looseModel,
-  toyWeapon,
+  floorGear,
   rideOn,
   group,
   texture,
@@ -228,7 +228,7 @@ export class ArenaView {
     this.syncFixed(
       this.loose,
       snap.loose,
-      (b) => (b.gear ? toyWeapon(b.kind) : looseModel(b.kind)),
+      (b) => (b.gear ? floorGear(b.kind) : looseModel(b.kind)),
       (b) => b.id * 0.56,
     )
     this.syncFixed(
@@ -394,7 +394,7 @@ export class ArenaView {
         this.scene.add(o)
         map.set(v.id, o)
       }
-      o.position.set(v.x, v.gear ? 0.3 : 0.03, v.z)
+      o.position.set(v.x, 0.03, v.z)
       o.rotation.y = yaw(v)
     }
     for (let [k, o] of map)
@@ -409,6 +409,14 @@ export class ArenaView {
     this.elapsed += dt
     const blend = 1 - Math.exp(-dt * 17),
       me = s.players[follow] || s.players[s.me.id]
+    for (const o of this.loose.values()) {
+      const prize = o.userData.prize
+      if (prize) {
+        prize.rotation.y = this.elapsed * 1.3
+        prize.position.y =
+          0.5 + Math.sin(this.elapsed * 3 + o.position.x) * 0.08
+      }
+    }
     const my = this.people.get(me.id)
     for (let p of s.players) {
       const o = this.people.get(p.id)

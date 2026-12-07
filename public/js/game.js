@@ -279,8 +279,11 @@ export class Game {
       this.pointer = { x: e.clientX, y: e.clientY, id: e.pointerId }
       if (e.pointerType === 'touch') {
         canvas.setPointerCapture(e.pointerId)
-        return
+        e.preventDefault()
       }
+    })
+    on(canvas, 'mousedown', (e) => {
+      if (this.suspend) return
       if (e.button === 0) {
         this.down = true
         if (!document.pointerLockElement) {
@@ -308,10 +311,16 @@ export class Game {
       if (this.pointer)
         this.pointer = { x: e.clientX, y: e.clientY, id: e.pointerId }
     })
-    const up = (e) => {
+    on(window, 'mouseup', (e) => {
       if (e.button === 0) this.down = false
       if (e.button === 2) this.aim = false
+    })
+    const up = (e) => {
       if (this.pointer?.id === e.pointerId) this.pointer = null
+      if (e.pointerType === 'mouse') {
+        this.down = false
+        this.aim = false
+      }
     }
     on(window, 'pointerup', up)
     on(window, 'pointercancel', up)
@@ -496,7 +505,8 @@ export class Game {
         $('damage-flash').classList.add('hit')
       }
     }
-    if (this.me.attackAt > old.players[s.me.id].attackAt) sound('fire')
+    if (this.me.attackAt > old.players[s.me.id].attackAt)
+      sound(this.me.gear === 'blaster' ? 'fire' : 'punch')
     if (this.me.alive && !old.players[s.me.id].alive) {
       this.yaw = this.me.yaw
       this.view.first = true
@@ -1002,6 +1012,13 @@ export class Game {
             p.score +
             '</b></strong>'
           : '<p>' + esc(s.me.cause || 'Last shopper standing') + '</p>') +
+        (s.practice
+          ? ''
+          : '<p>Cart rams <span>' +
+            s.me.rams +
+            '</span></p><p>Knockouts <span>' +
+            s.me.knockouts +
+            '</span></p>') +
         '</div><div class="dlg-actions"><button class="secondary" id="results-lobby">Lobby</button><button class="primary" id="rematch">Play again</button></div>',
       () => {
         $('results-lobby').onclick = () => this.leave()

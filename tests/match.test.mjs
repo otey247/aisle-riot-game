@@ -126,16 +126,20 @@ test('bin destruction spills unowned stock and gadget swapping drops loose equip
     z: p.z,
   }
   m.pieces.push(b)
+  const existingDrops = new Set(m.loose.map((l) => l.id))
   m.breakPiece(b)
   assert.equal(m.score(p), 0)
-  assert.equal(m.loose.length, 2)
+  assert.deepEqual(
+    m.loose.filter((l) => !existingDrops.has(l.id)).map((l) => l.kind),
+    ['game', 'game'],
+  )
   p.gear = 'blaster'
   p.ammo = 3
   p.tote = ['bat']
   m.command(p, { type: 'select', kind: 'bat', source: 'tote' })
   advance(m, 1.1)
   assert.equal(p.gear, 'bat')
-  assert.equal(m.loose.find((l) => l.gear).ammo, 3)
+  assert.equal(m.loose.find((l) => l.gear && !existingDrops.has(l.id)).ammo, 3)
 })
 test('Toy Run resolves before in-flight actions at the buzzer and shares ties', () => {
   const m = quiet(),
@@ -223,4 +227,91 @@ test('outfit choices are visible to every shopper and old profiles get a costume
   const invalid = match.addHuman('Lex', '#457db9', 'unlisted')
   assert.equal(match.snapshot(legacy).players[legacy].outfit, 'dino')
   assert.equal(match.snapshot(invalid).players[invalid].outfit, 'dino')
+})
+
+test('unarmed hits chain into a two-handed shove and missing resets the chain', () => {
+  const m = quiet(),
+    [p, rival] = m.players
+  m.release(p)
+  m.release(rival)
+  Object.assign(p, { x: 6, z: 8, yaw: 0 })
+  Object.assign(rival, { x: 6, z: 6.7 })
+  m.input(p.id, { yaw: 0, attack: true })
+  advance(m, 0.8)
+  assert.equal(rival.hp, 74)
+  assert.ok(rival.z < 6.1)
+  assert.equal(m.snapshot(p.id).players[p.id].swing, 3)
+  rival.z = 1
+  advance(m, 1)
+  assert.equal(p.comboUntil, 0)
+  rival.z = 7
+  advance(m, 0.35)
+  assert.equal(p.swing, 1)
+  assert.equal(rival.hp, 68)
+})
+
+test('a braced shove is immediate and a defender facing it holds ground', () => {
+  const m = quiet(),
+    [p, rival] = m.players
+  m.release(p)
+  m.release(rival)
+  Object.assign(p, { x: 6, z: 8, yaw: 0 })
+  Object.assign(rival, { x: 6, z: 7, yaw: Math.PI, brace: true })
+  m.input(p.id, { yaw: 0, brace: true, attack: true })
+  advance(m, 0.05)
+  assert.equal(p.swing, 3)
+  assert.equal(rival.z, 7)
+  assert.equal(rival.hp, 94)
+})
+
+test('forward cart charge spills the two bulkiest prizes, calls the host and loses speed', () => {
+  const m = quiet(),
+    [driver, other] = m.players,
+    cart = m.cart(other)
+  Object.assign(driver, { x: 6, z: 8, yaw: 0, speed: 7 })
+  Object.assign(other, { x: 5, z: 6.5, yaw: Math.PI / 2 })
+  Object.assign(cart, {
+    x: 6,
+    z: 6.5,
+    yaw: Math.PI / 2,
+    items: ['game', 'house', 'bricks'],
+  })
+  m.input(driver.id, { z: 1, yaw: 0, dash: true })
+  advance(m, 0.05)
+  assert.equal(other.held, -1)
+  assert.deepEqual(cart.items, ['game'])
+  assert.equal(m.snapshot(driver.id).me.rams, 1)
+  assert.ok(driver.speed < 4)
+  assert.ok(m.events.some((e) => e.kind === 'pa'))
+  assert.equal(m.loose.filter((l) => !l.gear).length, 2)
+})
+
+test('reversing at speed does not score a ram', () => {
+  const m = quiet(),
+    [p, rival] = m.players
+  m.release(rival)
+  Object.assign(p, { x: 6, z: 8, yaw: 0, speed: 7 })
+  Object.assign(rival, { x: 6, z: 7.6 })
+  m.input(p.id, { z: -1, yaw: 0, dash: true })
+  advance(m, 0.05)
+  assert.equal(rival.hp, 100)
+  assert.equal(p.rams, 0)
+})
+
+test('rocket demo gear is directly playable, finite and worth no sealed points', () => {
+  const m = quiet('last'),
+    p = m.players[0]
+  const demo = m.loose.find((l) => l.kind === 'blaster')
+  m.release(p)
+  Object.assign(p, { x: demo.x, z: demo.z })
+  m.input(p.id, { yaw: 0, interact: true }, [{ type: 'interact' }])
+  advance(m, 0.2)
+  assert.equal(p.gear, 'blaster')
+  assert.equal(p.ammo, 6)
+  assert.equal(m.score(p), 0)
+  assert.ok(!m.loose.some((l) => l.id === demo.id))
+  m.input(p.id, { yaw: 0, attack: true })
+  advance(m, 0.05)
+  assert.equal(p.ammo, 5)
+  assert.ok(m.effects.some((e) => e.kind === 'blaster'))
 })

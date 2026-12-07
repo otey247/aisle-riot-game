@@ -134,14 +134,21 @@ export function sound(type = 'click') {
         ko: 170,
         pa: 500,
         fire: 140,
+        punch: 94,
+        ram: 195,
         horn: 350,
         count: 880,
       }[type] || 380
     let t = ctx.currentTime
-    o.type = type === 'horn' ? 'triangle' : 'sine'
+    o.type = ['horn', 'ram', 'punch'].includes(type) ? 'triangle' : 'sine'
     o.frequency.setValueAtTime(f, t)
     o.frequency.exponentialRampToValueAtTime(
-      f * (type === 'success' ? 1.5 : 0.72),
+      f *
+        (type === 'success'
+          ? 1.5
+          : type === 'ram' || type === 'punch'
+            ? 0.25
+            : 0.72),
       t + 0.12,
     )
     g.gain.setValueAtTime(0.0001, t)
@@ -298,7 +305,7 @@ export function guide(tab = 'rules') {
     tab === 'floor'
       ? mapHtml()
       : tab === 'controls'
-        ? '<p class="dlgcopy">Move with WASD. Look with your mouse after clicking the arena, drag to look, or use the arrow keys. Use left click to shove or fire, and right click to brace.</p><div class="keylist">' +
+        ? '<p class="dlgcopy">Move with WASD. Look with your mouse after clicking the arena, drag to look, or use the arrow keys. Hold left click to chain two punches and a shove, or use your equipped toy. Right click braces. Attack while braced for an immediate shove.</p><div class="keylist">' +
           Object.entries(labels)
             .map(
               ([k, t]) =>
@@ -352,6 +359,16 @@ export function guide(tab = 'rules') {
               'bag',
               'Pack, park or steal',
               'Your tote holds 4 bulk and your cart holds 16. Grab near shelves, load at your cart or hold the action at an unattended handle for two seconds to retag it.',
+            ) +
+            row(
+              'cart',
+              'Cart contact',
+              'Sprint straight into a rival to knock down their Composure. Clip a loaded cart broadside to spill up to two prizes. The heaviest boxes tumble out first.',
+            ) +
+            row(
+              'cross',
+              'Demo Court freebies',
+              'Look for purple prize pads around the rocket. Release your cart and grab a foam bat, dodgeballs or a loaded dart blaster. A demo toy is ready to use immediately.',
             ) +
             row(
               'wrench',

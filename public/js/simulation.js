@@ -32,6 +32,7 @@ export class Match {
     this.duration = ([5, 10, 15].includes(minutes) ? minutes : 10) * 60
     this.t = 0
     this.seq = 0
+    this.nextHostCall = 0
     this.events = []
     this.finished = false
     this.winners = []
@@ -78,6 +79,9 @@ export class Match {
         walk: false,
         brace: false,
         attackAt: -2,
+        swing: 0,
+        comboUntil: 0,
+        rams: 0,
         score: 0,
         knockouts: 0,
         eliminatedAt: 0,
@@ -118,6 +122,11 @@ export class Match {
       Object.assign(this.carts[0], ahead(p, 0.94), { yaw: p.yaw })
       Object.assign(this.players[1], { x: -6.5, z: 17, held: -1 })
       Object.assign(this.carts[1], { x: -7, z: 18, driver: -1 })
+    } else {
+      this.addLoose({ x: -4, z: 4 }, 'bat', true)
+      this.addLoose({ x: 4, z: 4 }, 'balls', true, 3)
+      this.addLoose({ x: 4, z: -4 }, 'blaster', true, 6)
+      this.addLoose({ x: -4, z: -4 }, 'bat', true)
     }
   }
   emit(text, kind = 'info', to = -1) {
@@ -280,7 +289,9 @@ export class Match {
           kind: loose.kind,
           verb: 'pickup',
           text: blocked
-            ? 'Storage unavailable'
+            ? loose.gear
+              ? 'Release cart to equip'
+              : 'Storage full'
             : 'Pick up ' + items[loose.kind].name,
           time: 0.06,
           blocked,
@@ -630,7 +641,11 @@ export class Match {
   hit(p, amount, source, shove = false) {
     if (!p.alive || p.shield > this.t) return
     let front = source && Math.abs(turn(p.yaw, facing(p, source))) < 1.2
-    if (p.brace && front && source?.activeGear && source.gear === 'bat')
+    if (
+      p.brace &&
+      front &&
+      (shove || (source?.activeGear && source.gear === 'bat'))
+    )
       amount *= 0.5
     p.hp = Math.max(0, p.hp - amount)
     p.lastHit = this.t
@@ -677,8 +692,15 @@ export class Match {
       p.preview
     )
       return
-    const gear = p.activeGear ? p.gear : null,
-      range = gear === 'blaster' ? 17 : gear === 'balls' ? 11 : 2.15,
+    const gear = p.activeGear ? p.gear : null
+    const swing = gear
+      ? 0
+      : p.brace
+        ? 3
+        : this.t < p.comboUntil
+          ? p.swing + 1
+          : 1
+    const range = gear === 'blaster' ? 17 : gear === 'balls' ? 11 : 2.15,
       damage =
         gear === 'bat'
           ? 25
@@ -686,7 +708,7 @@ export class Match {
             ? 10
             : gear === 'balls'
               ? 20
-              : 5
+              : [0, 6, 8, 12][swing]
     if (gear === 'blaster' && !p.ammo) {
       this.command(p, { type: 'reload' })
       return
@@ -699,7 +721,11 @@ export class Match {
           ? 0.65
           : gear === 'bat'
             ? 0.77
-            : 1)
+            : swing === 3
+              ? 0.9
+              : 0.34)
+    p.swing = swing
+    p.comboUntil = 0
     p.attackAt = this.t
     p.shield = 0
     this.cancel(p)
@@ -728,7 +754,10 @@ export class Match {
       piece.hp -= damage
       end = piece
       if (piece.hp <= 0) this.breakPiece(piece)
-    } else if (t) this.hit(t, damage, p, !gear || gear === 'balls')
+    } else if (t && t.shield <= this.t) {
+      this.hit(t, damage, p, swing === 3 || gear === 'balls')
+      if (swing === 1 || swing === 2) p.comboUntil = this.t + 0.84
+    }
     if (gear === 'blaster' || gear === 'balls') {
       this.effects.push({
         id: this.nextId++,
@@ -866,22 +895,17 @@ export class Match {
         c.z = q.z
         c.yaw = p.yaw
       }
-      if (p.speed > 5.5) {
-        for (let t of this.players) {
-          if (
-            t !== p &&
-            t.alive &&
-            dist(c, t) < 1.25 &&
-            (t.impact || 0) < this.t
-          ) {
-            this.hit(t, 15, p, true)
-            t.impact = this.t + 2
-            p.shield = 0
-          }
-        }
-        for (let other of this.carts) {
+      const forwardTravel = (p.x - old.x) * s - (p.z - old.z) * co
+      if (forwardTravel > 5.5 * dt && this.t >= (p.ramUntil || 0)) {
+        let impact = false
+        let spilled = 0
+        const inFront = (target) =>
+          (target.x - old.x) * s - (target.z - old.z) * co > 0.15
+        for (const other of this.carts) {
           if (
             other.driver === p.id ||
+            !other.items.length ||
+            !inFront(other) ||
             dist(c, other) > 1.4 ||
             other.spill > this.t ||
             Math.abs(Math.sin(p.yaw - other.yaw)) < 0.55
@@ -890,7 +914,45 @@ export class Match {
           other.spill = this.t + 3
           if (other.driver >= 0) this.release(this.players[other.driver], true)
           other.items.sort((a, b) => items[b].bulk - items[a].bulk)
-          for (const k of other.items.splice(0, 2)) this.addLoose(other, k)
+          for (const k of other.items.splice(0, 2)) {
+            this.addLoose(other, k)
+            spilled++
+          }
+          impact = true
+        }
+        for (const target of this.players) {
+          if (
+            target === p ||
+            !target.alive ||
+            target.shield > this.t ||
+            !inFront(target) ||
+            dist(c, target) >= 1.25 ||
+            (target.impact || 0) > this.t
+          )
+            continue
+          this.hit(target, Math.min(24, Math.round(p.speed * 2.6)), p, true)
+          target.impact = this.t + 2
+          impact = true
+        }
+        if (impact) {
+          p.rams++
+          p.speed *= 0.45
+          p.ramUntil = this.t + 1.3
+          p.shield = 0
+          this.emit(
+            spilled ? 'Cart spill · ' + spilled + ' boxes loose!' : 'Cart ram!',
+            'ram',
+            p.id,
+          )
+          if (spilled && this.t >= this.nextHostCall) {
+            this.emit(
+              'Cleanup on camera three! ' +
+                p.name +
+                ' just sent the prizes flying.',
+              'pa',
+            )
+            this.nextHostCall = this.t + 18
+          }
         }
       }
     }
@@ -916,6 +978,20 @@ export class Match {
         source: usable.name,
       })
     }
+    if (!p.gear && !p.action && this.mode === 'last') {
+      const demo = this.loose
+        .filter((l) => l.gear && dist(p, l) < 5 && this.sight(p, l))
+        .sort((a, b) => dist(p, a) - dist(p, b))[0]
+      if (
+        demo &&
+        !this.closed.includes(zone(demo.x, demo.z)) &&
+        !this.closed.includes(zone(p.x, p.z))
+      ) {
+        if (p.held >= 0 && dist(p, demo) < 2.3) this.release(p)
+        p.goal = { x: demo.x, z: demo.z, pickup: demo.id }
+        return
+      }
+    }
     const threat =
       (this.mode === 'last' && this.t > 10) ||
       (p.tote.length >= 3 && p.gear) ||
@@ -932,7 +1008,7 @@ export class Match {
       (dist(p, rival) < 12 || (this.mode === 'last' && this.t > 180))
     ) {
       p.goal = { x: rival.x, z: rival.z, enemy: rival.id }
-      if (p.held >= 0 && dist(p, rival) < 9) this.release(p)
+      if (p.held >= 0 && p.gear && dist(p, rival) < 9) this.release(p)
     } else if (
       p.held < 0 &&
       rival?.held >= 0 &&
@@ -1080,6 +1156,7 @@ export class Match {
       tar &&
       !tar.blocked &&
       ((g.shelf === tar.id && tar.verb === 'grab') ||
+        (g.pickup === tar.id && tar.verb === 'pickup') ||
         (g.cart === tar.id &&
           ['retag', 'grip', 'load', 'snatch'].includes(tar.verb))) &&
       this.t > (p.nextGrab || 0)
@@ -1093,6 +1170,20 @@ export class Match {
         foe &&
         dist(p, foe) < (p.gear === 'blaster' ? 11 : 1.75) &&
         this.sight(p, foe)
+    if (
+      foe &&
+      p.held >= 0 &&
+      !p.gear &&
+      dist(p, foe) < 11 &&
+      dist(p, foe) > (p.speed > 5.5 ? 0.6 : 2.5) &&
+      this.sight(p, foe) &&
+      !(p.ramUntil > this.t)
+    ) {
+      const yaw = facing(p, foe)
+      const linedUp = Math.abs(turn(p.yaw, yaw)) < 0.6
+      p.input = { yaw, z: linedUp ? 1 : 0, dash: linedUp }
+      return
+    }
     if (engage) {
       if (p.held >= 0) this.release(p)
       p.input = { yaw: facing(p, foe), attack: true }
@@ -1350,6 +1441,8 @@ export class Match {
         score: this.score(p),
         walk: p.walk,
         attackAt: p.attackAt,
+        swing: p.swing,
+        lastHit: p.lastHit,
         shield: p.shield,
         bot: p.bot,
         eliminatedAt: p.eliminatedAt,
@@ -1367,6 +1460,7 @@ export class Match {
         respawn: me.respawn,
         target,
         knockouts: me.knockouts,
+        rams: me.rams,
         cause: me.cause,
         storage: this.storage(me).map((s) => ({ name: s.name, items: s.list })),
         lastHit: me.lastHit,

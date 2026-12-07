@@ -106,6 +106,9 @@ export function poseShopper(actor, p, cart, dt, time, aiming) {
     14,
     dt,
   )
+  const punch = clamp(1 - (time - p.attackAt) / 0.28, 0, 1)
+  const flinch = clamp(1 - (time - p.lastHit) / 0.25, 0, 1)
+  const lunge = !gear && !drive && !seat ? punch : 0
   const push = state.push
   b.Pelvis.position.y =
     state.hipY -
@@ -122,8 +125,11 @@ export function poseShopper(actor, p, cart, dt, time, aiming) {
   )
   b.Spine.rotation.set(-0.06 - push * 0.27 - run * 0.06, 0, 0)
   b.Chest.rotation.set(
-    -0.025 - push * 0.12,
-    gear ? -0.19 : Math.sin(step) * motion * 0.04,
+    -0.025 - push * 0.12 + flinch * 0.16 - lunge * 0.14,
+    gear
+      ? -0.19
+      : Math.sin(step) * motion * 0.04 +
+          lunge * (p.swing === 2 ? 0.24 : p.swing === 1 ? -0.24 : 0),
     0,
   )
   b.Neck.rotation.set(0.045 + push * 0.18, gear ? 0.08 : 0, 0)
@@ -190,7 +196,6 @@ export function poseShopper(actor, p, cart, dt, time, aiming) {
       new T.Euler(-swing * 0.17 - lift * 0.09, sg * 0.075, 0),
     )
     rigRotation(actor, b['Foot' + side], footQ)
-    const punch = clamp(1 - (time - p.attackAt) / 0.26, 0, 1)
     let palm, handDirection
     if (drive) {
       palm = cart.userData.grips[j]
@@ -217,12 +222,14 @@ export function poseShopper(actor, p, cart, dt, time, aiming) {
         palm.z -= punch * 0.2
       }
     } else {
+      const thrust =
+        p.swing === 3 || (j ? p.swing === 2 : p.swing === 1) ? punch : 0
       palm = v(
         sg * (0.236 + 0.012 * motion),
         0.756 + Math.max(0, -swing) * 0.078,
-        -0.077 - swing * 0.22 - (j ? punch * 0.46 : 0),
+        -0.077 - swing * 0.22 - thrust * 0.46,
       )
-      palm.y += j ? punch * 0.32 : 0
+      palm.y += thrust * 0.35
       handDirection = v(sg * 0.04, -0.98, -0.14)
     }
     const palmOffset = restPalm.clone()
@@ -241,7 +248,11 @@ export function poseShopper(actor, p, cart, dt, time, aiming) {
       v(sg * (gear ? 0.4 : 0.46), 0.98, 0.23),
     )
     rigRotation(actor, b['Hand' + side], handQ)
-    b['Knuckles' + side].rotation.x = drive ? -0.98 : gear ? -0.81 : -0.32
+    b['Knuckles' + side].rotation.x = drive
+      ? -0.98
+      : gear || (lunge && p.swing !== 3)
+        ? -0.81
+        : -0.32
     if (j && gear) {
       state.gearMount.position.copy(palm).add(v(0, 0.075, 0))
       state.gearMount.rotation.set(

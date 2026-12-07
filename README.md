@@ -22,6 +22,8 @@ For a guided first round, open **Field Guide** and select **Play practice aisle*
 
 Open **Locker** to try Dino Dash, Puddle Duck, Box Bot or Moon Hopper. Use **View back** to see the costume from the cart camera. Save your profile to wear it in both modes and in shared rooms. The cart tag color is a separate choice.
 
+In either competitive mode, look for spinning demo weapons on the purple pads around the rocket. Release the cart and grab one to equip it immediately. On foot, connect two quick punches to chain into a two-handed shove. Bracing lets you shove immediately. In a cart, build speed and ram another shopper, or hit a loaded cart broadside to spill prizes. Your final receipt tallies cart rams and knockouts.
+
 ## Default controls
 
 | Action | Input |
@@ -32,7 +34,7 @@ Open **Locker** to try Dino Dash, Puddle Duck, Box Bot or Moon Hopper. Use **Vie
 | Release or regrip your cart | F |
 | Dash | Shift |
 | Dodge, vault a low wall or brake | Space |
-| Shove or use equipped gear | Left mouse |
+| Brawl (hold to chain hits) or use equipped gear | Left mouse |
 | Brace or aim | Right mouse |
 | Open inventory | Q |
 | Equip or holster your gadget | 1 |

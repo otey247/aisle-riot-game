@@ -233,6 +233,19 @@ export function toyWeapon(k) {
   } else ball(g, '#d66b37', 0, 0, 0, 0.13, 0.13, 0.13)
   return bake(g)
 }
+export function floorGear(kind) {
+  const pad = group()
+  cyl(pad, '#553491', 0, 0.045, 0, 0.56, 0.09)
+  cyl(pad, '#ffe44b', 0, 0.1, 0, 0.5, 0.035)
+  cyl(pad, '#7545b5', 0, 0.13, 0, 0.4, 0.035)
+  const base = bake(pad)
+  const prize = toyWeapon(kind)
+  prize.scale.setScalar(1.35)
+  prize.rotation.z = -0.3
+  base.add(prize)
+  base.userData.prize = prize
+  return base
+}
 let cartChrome
 function tubularChrome() {
   if (cartChrome) return cartChrome
