@@ -44,6 +44,8 @@ In either competitive mode, look for spinning demo weapons on the purple pads ar
 | Standings and floor plan | Tab and M |
 | Match menu | Escape |
 
+To play entirely with a controller, open the game in its own browser tab and press a face button to wake the controller. Start Match is the default lobby action. Move the highlight with the D-pad or left stick, select with A (PlayStation ✕) and go back with B (○). The bumpers cycle through every control in order. Left and right adjust sliders and round length. Select a room-code or name field to open the on-screen keypad. Menu/Options opens the match menu.
+
 Touch controls provide movement, drag-to-look and action buttons. A standard gamepad supports both sticks, A to interact, B to dodge, the triggers to use or brace, LB for inventory and RB to release the cart. Settings include keyboard bindings, hold toggles, HUD scale, camera shoulder, camera shake, damage flash, volume and optional spoken PA calls.
 
 ## Play together
@@ -61,6 +63,8 @@ npm test
 ```
 
 The simulation tests cover scoring, storage capacity, competing retags, interrupted interactions, gear, construction, bin destruction, respawns, closure damage, the final buzzer and the practice sequence.
+
+With the game server running, use `node tests/controller.browser.mjs` to run the controller-only browser test. Set `CHROME_BIN` to an installed Chromium executable or install Chromium with Playwright.
 
 ## Assets
 

@@ -1,3 +1,4 @@
+import { startControllers } from './controller.js'
 import { outfits, outfitFor } from './outfits.js'
 import { icon, icons } from './icons.js'
 import { departments, items, palette } from './world.js'
@@ -252,10 +253,17 @@ export function showModal(type, kicker, title, body, onReady) {
     '</h2></div><button class="close" aria-label="Close">' +
     icon('x') +
     '</button></div>' +
-    body
+    body +
+    '<p class="pad-hint">D-pad move · A / ✕ select · B / ○ back · Bumpers cycle</p>'
   $('#dialog .close').onclick = () => closeModal()
   onReady?.($('#dialog'))
-  $('#dialog .close').focus({ preventScroll: true })
+  const first = document.body.classList.contains('pad-navigation')
+    ? $(
+        '#dialog .tabs .on, #resume-match, #resume, #rematch, #stay, #dialog [data-outfit][aria-pressed="true"]',
+      ) ||
+      $('#dialog button:not(.close):enabled, #dialog input, #dialog select')
+    : null
+  ;(first || $('#dialog .close')).focus({ preventScroll: true })
 }
 const mapHtml = () =>
   '<div class="map-grid">' +
@@ -316,7 +324,7 @@ export function guide(tab = 'rules') {
                 '</kbd></div>',
             )
             .join('') +
-          '</div><p class="form-note">Controller supported. Use the sticks to move and look, A to grab, RB to release, LB for inventory, RT to attack and B to dodge.</p>'
+          '</div><p class="form-note">Use the D-pad or left stick to navigate menus, A / ✕ to select, B / ○ to go back and the right stick to scroll. In a match, use the sticks to move and look, A to grab, RB to release, LB for inventory, RT to attack and B to dodge.</p>'
         : tab === 'stock'
           ? '<div class="catalog">' +
             [
@@ -886,3 +894,37 @@ if (sessionStorage.getItem('aisle-session')) {
     },
   )
 }
+
+startControllers({
+  getMenu: () =>
+    loading || game?.dead
+      ? undefined
+      : !$('#modal').hidden
+        ? $('#dialog')
+        : game
+          ? null
+          : $('#lobby'),
+  play: (...args) => game?.gamepad(...args),
+  back: () => {
+    if ($('#modal').hidden) {
+      $('#start').focus()
+      return
+    }
+    switch ($('#dialog').dataset.panel) {
+      case 'package':
+        game.inventory()
+        return
+      case 'results':
+        game.leave()
+        return
+      case 'leave':
+      case 'settings':
+      case 'guide':
+        if (game) {
+          game.menu()
+          return
+        }
+    }
+    closeModal()
+  },
+})

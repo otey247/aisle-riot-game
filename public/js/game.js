@@ -101,7 +101,6 @@ export class Game {
     this.lastEvent = this.s.events.at(-1)?.id || 0
     this.lastHit = this.s.me.lastHit
     this.lastSec = -1
-    this.pads = []
     this.touch = { x: 0, z: 0 }
     this.playerIndex = this.me.id
     this.receipt = false
@@ -389,47 +388,29 @@ export class Game {
     this.clearInput()
     if (open && document.pointerLockElement) document.exitPointerLock?.()
   }
-  gamepad(dt) {
-    const g = navigator.getGamepads?.()?.[0]
-    if (!g) {
+  gamepad(g, dt, pressed, edge) {
+    if (!g || this.suspend || this.dead) {
       this.padMove = null
       return
     }
-    const pressed = (i) => g.buttons[i]?.pressed,
-      edge = (i) => pressed(i) && !this.pads[i],
-      dz = (x) => (Math.abs(x || 0) > 0.15 ? x : 0)
-    if (this.suspend) {
-      if (edge(1) || edge(9)) closeModal()
-      else if (edge(0)) document.activeElement?.click()
-      else if (edge(12) || edge(13)) {
-        const all = [
-            ...$('dialog').querySelectorAll(
-              'button:not(:disabled),select,input',
-            ),
-          ],
-          i = all.indexOf(document.activeElement)
-        all[(i + (edge(12) ? -1 : 1) + all.length) % all.length]?.focus()
-      }
-    } else {
-      this.yaw += dz(g.axes[2]) * dt * 2.7 * prefs.sensitivity
-      this.pitch = clip(this.pitch + dz(g.axes[3]) * dt * 1.8, -0.45, 0.88)
-      this.padMove = {
-        x: dz(g.axes[0]),
-        z: -dz(g.axes[1]),
-        attack: pressed(7),
-        brace: pressed(6),
-        interact: pressed(0),
-        dash: pressed(10),
-      }
-      if (edge(0)) this.cmd('interact')
-      if (edge(1)) this.cmd('dodge')
-      if (edge(4)) this.inventory()
-      if (edge(5)) this.cmd('release')
-      if (edge(2)) this.cmd(this.s.me.preview ? 'rotate' : 'reload')
-      if (edge(9)) this.menu()
-      if (edge(8)) this.board()
+    const dz = (x) => (Math.abs(x || 0) > 0.15 ? x : 0)
+    this.yaw += dz(g.axes[2]) * dt * 2.7 * prefs.sensitivity
+    this.pitch = clip(this.pitch + dz(g.axes[3]) * dt * 1.8, -0.45, 0.88)
+    this.padMove = {
+      x: dz(g.axes[0]),
+      z: -dz(g.axes[1]),
+      attack: pressed(7),
+      brace: pressed(6),
+      interact: pressed(0),
+      dash: pressed(10),
     }
-    this.pads = g.buttons.map((b) => b.pressed)
+    if (edge(0)) this.cmd('interact')
+    if (edge(1)) this.cmd('dodge')
+    if (edge(4)) this.inventory()
+    if (edge(5)) this.cmd('release')
+    if (edge(2)) this.cmd(this.s.me.preview ? 'rotate' : 'reload')
+    if (edge(9)) this.menu()
+    if (edge(8)) this.board()
   }
   async send() {
     if (this.dead) return
@@ -684,7 +665,6 @@ export class Game {
     if (this.dead) return
     let dt = Math.min(0.08, (t - (this.lastRender || t - 16)) / 1000)
     this.lastRender = t
-    this.gamepad(dt)
     if (!this.suspend) {
       if (this.me.held >= 0 || this.me.car >= 0) {
         let steering =
