@@ -159,6 +159,59 @@ function detectFamily(id) {
     : 'xbox'
 }
 
+// Pick the strongest new impact if a snapshot contains several at once.
+const impactEffects = [
+  ['ram', { duration: 220, strongMagnitude: 1, weakMagnitude: 0.75 }],
+  ['hit', { duration: 135, strongMagnitude: 0.72, weakMagnitude: 0.35 }],
+  ['punch', { duration: 75, strongMagnitude: 0.26, weakMagnitude: 0.65 }],
+]
+let activePad = null
+
+export async function rumbleForImpact(snapshot, previous, strength) {
+  if (
+    !activePad?.connected ||
+    !document.body.dataset.controller ||
+    document.hidden ||
+    !Number.isFinite(strength) ||
+    strength <= 0
+  )
+    return
+  const scale = Math.min(strength, 1)
+  const effect = impactEffects.find(([kind]) => {
+    const time = snapshot.me.impactAt?.[kind]
+    return (
+      time > (previous.me.impactAt?.[kind] ?? -Infinity) &&
+      snapshot.t - time <= 0.4
+    )
+  })?.[1]
+  if (!effect) return
+
+  const actuator = activePad.vibrationActuator
+  const pulseActuator = activePad.hapticActuators?.[0]
+  const strongMagnitude = effect.strongMagnitude * scale
+  const weakMagnitude = effect.weakMagnitude * scale
+  try {
+    if (
+      actuator?.playEffect &&
+      (!actuator.effects || actuator.effects.includes('dual-rumble'))
+    ) {
+      await actuator.playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: effect.duration,
+        strongMagnitude,
+        weakMagnitude,
+      })
+    } else if (pulseActuator?.pulse) {
+      await pulseActuator.pulse(
+        Math.max(strongMagnitude, weakMagnitude),
+        effect.duration,
+      )
+    }
+  } catch {
+    // Some browsers expose the actuator but reject vibration on this device.
+  }
+}
+
 export function startControllers({ getMenu, play, back, promptStyle }) {
   let index = -1,
     last = [],
@@ -204,6 +257,7 @@ export function startControllers({ getMenu, play, back, promptStyle }) {
       : Array.from(pads || []).find(active) ||
         current ||
         Array.from(pads || []).find((p) => p?.connected)
+    activePad = pad?.connected ? pad : null
     if (!pad) {
       if (index >= 0) {
         usePointerOrKeyboard()

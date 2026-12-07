@@ -241,9 +241,13 @@ test('unarmed hits chain into a two-handed shove and missing resets the chain', 
   assert.equal(rival.hp, 74)
   assert.ok(rival.z < 6.1)
   assert.equal(m.snapshot(p.id).players[p.id].swing, 3)
+  const landedAt = m.snapshot(p.id).me.impactAt.punch
+  assert.ok(landedAt > 0)
+  assert.deepEqual(m.snapshot(rival.id).me.impactAt, { hit: landedAt })
   rival.z = 1
   advance(m, 1)
   assert.equal(p.comboUntil, 0)
+  assert.equal(m.snapshot(p.id).me.impactAt.punch, landedAt)
   rival.z = 7
   advance(m, 0.35)
   assert.equal(p.swing, 1)
@@ -281,6 +285,8 @@ test('forward cart charge spills the two bulkiest prizes, calls the host and los
   assert.equal(other.held, -1)
   assert.deepEqual(cart.items, ['game'])
   assert.equal(m.snapshot(driver.id).me.rams, 1)
+  assert.deepEqual(m.snapshot(driver.id).me.impactAt, { ram: m.t })
+  assert.deepEqual(m.snapshot(other.id).me.impactAt, { hit: m.t })
   assert.ok(driver.speed < 4)
   assert.ok(m.events.some((e) => e.kind === 'pa'))
   assert.equal(m.loose.filter((l) => !l.gear).length, 2)
@@ -296,6 +302,7 @@ test('reversing at speed does not score a ram', () => {
   advance(m, 0.05)
   assert.equal(rival.hp, 100)
   assert.equal(p.rams, 0)
+  assert.deepEqual(m.snapshot(p.id).me.impactAt, {})
 })
 
 test('rocket demo gear is directly playable, finite and worth no sealed points', () => {

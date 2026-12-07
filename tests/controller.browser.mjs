@@ -14,6 +14,7 @@ const page = await browser.newPage({ viewport: { width: 1100, height: 660 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 await page.addInitScript(() => {
+  window.rumbleCalls = []
   window.pad = {
     id: 'Xbox Wireless Controller',
     index: 2,
@@ -21,6 +22,12 @@ await page.addInitScript(() => {
     mapping: 'standard',
     buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
     axes: [0, 0, 0, 0],
+    vibrationActuator: {
+      effects: ['dual-rumble'],
+      playEffect: async (type, effect) => {
+        rumbleCalls.push({ type, ...effect })
+      },
+    },
   }
   Object.defineProperty(navigator, 'getGamepads', {
     value: () => [null, null, window.pad],
@@ -57,6 +64,7 @@ async function activate(selector) {
 try {
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:3000')
   await page.waitForFunction(() => document.activeElement.id === 'start')
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await press(12)
   assert.ok(
     await page.evaluate(() => document.activeElement.matches('.modecard')),
@@ -167,9 +175,49 @@ try {
   await press(9)
   await page.waitForSelector('#resume-match')
   await activate('#open-settings')
+  const strength = page.getByRole('slider', {
+    name: 'Controller rumble strength',
+  })
+  assert.equal(await strength.inputValue(), '0.65')
+  await focus('[data-range=rumbleStrength]')
+  await press(14)
+  assert.equal(await strength.inputValue(), '0.6')
+  assert.equal(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem('aisle-riot-profile')).rumbleStrength,
+    ),
+    0.6,
+  )
   await press(1)
   await page.waitForSelector('#resume-match')
   await activate('#resume-match')
+  const effects = await page.evaluate(async () => {
+    const { prefs } = await import('/js/main.js')
+    const { s } = liveMatch
+    const original = s.me.impactAt
+    rumbleCalls.length = 0
+    const deliver = (impactAt) =>
+      liveMatch.receive({ ...s, me: { ...s.me, impactAt } })
+    deliver({ punch: s.t - 0.15 })
+    deliver({ punch: s.t - 0.15 })
+    deliver({ punch: s.t - 0.15, hit: s.t - 0.1 })
+    deliver({ punch: s.t - 0.15, hit: s.t - 0.1, ram: s.t - 0.05 })
+    prefs.rumbleStrength = 0
+    deliver({ punch: s.t, hit: s.t, ram: s.t })
+    prefs.rumbleStrength = 0.6
+    liveMatch.s = { ...s, me: { ...s.me, impactAt: original } }
+    return [...rumbleCalls]
+  })
+  assert.deepEqual(
+    effects.map(({ type, duration }) => [type, duration]),
+    [
+      ['dual-rumble', 75],
+      ['dual-rumble', 135],
+      ['dual-rumble', 220],
+    ],
+  )
+  assert.equal(effects[2].strongMagnitude, 0.6)
   await press(4)
   await page.waitForSelector('#dialog[data-panel=inventory]')
   await press(1)
@@ -196,7 +244,7 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.id), 'start')
   assert.deepEqual(errors, [])
   console.log(
-    'Passed controller-only lobby, mode change, room code, private setup, slider, match launch, pause, inventory, rematch, held-button isolation, Xbox/PlayStation HUD prompts, keyboard switching and returning to the lobby.',
+    'Passed controller-only lobby, mode change, room code, private setup, slider, match launch, pause, inventory, rematch, held-button isolation, Xbox/PlayStation HUD prompts, keyboard switching, adjustable rumble and returning to the lobby.',
   )
 } finally {
   await browser.close()

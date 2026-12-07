@@ -26,6 +26,8 @@ In either competitive mode, look for spinning demo weapons on the purple pads ar
 
 The match HUD follows your last input and shows controller buttons for grabbing, fighting and cart handling. If your browser reports a generic controller, choose Xbox or PlayStation under **Settings → Controller prompts**.
 
+Cart rams, landed punches, and incoming hits vibrate controllers that expose haptics to the browser. Adjust **Controller rumble strength** in Settings. **0%** turns it off.
+
 ## Default controls
 
 | Action | Input |

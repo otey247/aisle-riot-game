@@ -1,4 +1,4 @@
-import { controllerLabels } from './controller.js'
+import { controllerLabels, rumbleForImpact } from './controller.js'
 export { loadShopper } from './actor.js'
 import { ArenaView } from './renderer.js'
 import { icon } from './icons.js'
@@ -472,6 +472,7 @@ export class Game {
     const old = this.s
     this.s = s
     this.view.sync(s)
+    rumbleForImpact(s, old, prefs.rumbleStrength)
     for (let e of s.events)
       if (e.id > this.lastEvent) {
         this.lastEvent = e.id

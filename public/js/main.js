@@ -24,6 +24,7 @@ const defaults = {
   sensitivity: 1,
   shoulder: 1,
   controllerStyle: 'auto',
+  rumbleStrength: 0.65,
   text: 1,
   hold: false,
   flash: true,
@@ -617,6 +618,7 @@ export function settings(tab = 'general') {
           range('HUD text size', 'text', 0.85, 1.3, 0.05) +
           check('Damage flash', 'flash') +
           check('Impact camera shake', 'shake') +
+          range('Controller rumble strength', 'rumbleStrength', 0, 1, 0.05) +
           check('Toggle hold actions', 'hold') +
           '<label class="setting-row"><strong>Controller prompts</strong><select id="controller-style">' +
           [

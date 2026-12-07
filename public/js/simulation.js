@@ -71,6 +71,7 @@ export class Match {
         rot: 0,
         respawn: 0,
         lastHit: -50,
+        impactAt: {},
         shield: 0,
         cool: 0,
         dodge: 0,
@@ -649,6 +650,7 @@ export class Match {
       amount *= 0.5
     p.hp = Math.max(0, p.hp - amount)
     p.lastHit = this.t
+    if (source) p.impactAt.hit = this.t
     this.cancel(p)
     if (shove && source && !(p.brace && front)) {
       if (!front) this.release(p, true)
@@ -756,6 +758,7 @@ export class Match {
       if (piece.hp <= 0) this.breakPiece(piece)
     } else if (t && t.shield <= this.t) {
       this.hit(t, damage, p, swing === 3 || gear === 'balls')
+      if (swing) p.impactAt.punch = this.t
       if (swing === 1 || swing === 2) p.comboUntil = this.t + 0.84
     }
     if (gear === 'blaster' || gear === 'balls') {
@@ -912,7 +915,11 @@ export class Match {
           )
             continue
           other.spill = this.t + 3
-          if (other.driver >= 0) this.release(this.players[other.driver], true)
+          if (other.driver >= 0) {
+            const driver = this.players[other.driver]
+            driver.impactAt.hit = this.t
+            this.release(driver, true)
+          }
           other.items.sort((a, b) => items[b].bulk - items[a].bulk)
           for (const k of other.items.splice(0, 2)) {
             this.addLoose(other, k)
@@ -936,6 +943,7 @@ export class Match {
         }
         if (impact) {
           p.rams++
+          p.impactAt.ram = this.t
           p.speed *= 0.45
           p.ramUntil = this.t + 1.3
           p.shield = 0
@@ -1464,6 +1472,7 @@ export class Match {
         cause: me.cause,
         storage: this.storage(me).map((s) => ({ name: s.name, items: s.list })),
         lastHit: me.lastHit,
+        impactAt: { ...me.impactAt },
       },
     }
   }
